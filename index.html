@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>AI Sofa Replacer</title>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      background:#0f172a;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:30px;
+      color:white;
+    }
+
+    .container{
+      width:100%;
+      max-width:1200px;
+      background:#111827;
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0px 0px 30px rgba(0,0,0,0.5);
+    }
+
+    .title{
+      text-align:center;
+      font-size:40px;
+      margin-bottom:40px;
+      font-weight:bold;
+    }
+
+    .upload-section{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:30px;
+      margin-bottom:30px;
+    }
+
+    .upload-box{
+      background:#1e293b;
+      padding:20px;
+      border-radius:15px;
+      border:2px dashed #475569;
+      text-align:center;
+    }
+
+    .upload-box h2{
+      margin-bottom:20px;
+    }
+
+    input[type="file"]{
+      width:100%;
+      margin-bottom:15px;
+    }
+
+    .file-info{
+      color:#94a3b8;
+      font-size:14px;
+      margin-bottom:15px;
+    }
+
+    .preview-image{
+      width:100%;
+      height:350px;
+      object-fit:contain;
+      background:#0f172a;
+      border-radius:10px;
+      padding:10px;
+      border:1px solid #334155;
+    }
+
+    .output-name{
+      text-align:center;
+      margin-top:20px;
+    }
+
+    .output-name input{
+      width:320px;
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      outline:none;
+      font-size:16px;
+    }
+
+    .button-container{
+      text-align:center;
+      margin-top:25px;
+    }
+
+    .generate-btn{
+      background:#2563eb;
+      color:white;
+      border:none;
+      padding:15px 40px;
+      font-size:20px;
+      border-radius:10px;
+      cursor:pointer;
+    }
+
+    .generate-btn:disabled{
+      background:gray;
+      cursor:not-allowed;
+    }
+
+    .loader{
+      display:none;
+      text-align:center;
+      margin-top:20px;
+      font-size:22px;
+      color:#38bdf8;
+    }
+
+    .status{
+      text-align:center;
+      margin-top:20px;
+      font-size:18px;
+      font-weight:bold;
+      color:#22c55e;
+    }
+
+    .error{
+      color:#ef4444;
+    }
+
+    .result-section{
+      margin-top:40px;
+      text-align:center;
+    }
+
+    .result-image{
+      width:100%;
+      max-height:700px;
+      object-fit:contain;
+      border-radius:15px;
+      background:#0f172a;
+      padding:10px;
+      border:1px solid #334155;
+    }
+
+    @media(max-width:900px){
+
+      .upload-section{
+        grid-template-columns:1fr;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1 class="title">
+      AI Sofa Replacer
+    </h1>
+
+    <!-- UPLOADS -->
+
+    <div class="upload-section">
+
+      <!-- ROOM -->
+
+      <div class="upload-box">
+
+        <h2>Upload Room Image</h2>
+
+        <input
+          type="file"
+          id="roomInput"
+          accept=".jpg,.jpeg,.png"
+        >
+
+        <p class="file-info">
+          Only JPG, JPEG and PNG images are allowed
+        </p>
+
+        <img
+          id="roomPreview"
+          class="preview-image"
+        >
+
+      </div>
+
+      <!-- SOFA -->
+
+      <div class="upload-box">
+
+        <h2>Upload Sofa Image</h2>
+
+        <input
+          type="file"
+          id="sofaInput"
+          accept=".jpg,.jpeg,.png"
+        >
+
+        <p class="file-info">
+          Only JPG, JPEG and PNG images are allowed
+        </p>
+
+        <img
+          id="sofaPreview"
+          class="preview-image"
+        >
+
+      </div>
+
+    </div>
+
+    <!-- OUTPUT NAME -->
+
+    <div class="output-name">
+
+      <input
+        type="text"
+        id="outputName"
+        placeholder="Enter output image name"
+      >
+
+    </div>
+
+    <!-- BUTTON -->
+
+    <div class="button-container">
+
+      <button
+        class="generate-btn"
+        id="generateBtn"
+      >
+        Generate AI Result
+      </button>
+
+    </div>
+
+    <!-- LOADER -->
+
+    <div
+      class="loader"
+      id="loader"
+    >
+      Processing AI Image...
+    </div>
+
+    <!-- STATUS -->
+
+    <div
+      class="status"
+      id="status"
+    >
+    </div>
+
+    <!-- RESULT -->
+
+    <div class="result-section">
+
+      <h2>Generated Result</h2>
+
+      <img
+        id="resultImage"
+        class="result-image"
+      >
+
+    </div>
+
+  </div>
+
+  <script>
+
+    // ==========================================
+    // ELEMENTS
+    // ==========================================
+
+    const roomInput =
+      document.getElementById("roomInput");
+
+    const sofaInput =
+      document.getElementById("sofaInput");
+
+    const roomPreview =
+      document.getElementById("roomPreview");
+
+    const sofaPreview =
+      document.getElementById("sofaPreview");
+
+    const generateBtn =
+      document.getElementById("generateBtn");
+
+    const loader =
+      document.getElementById("loader");
+
+    const resultImage =
+      document.getElementById("resultImage");
+
+    const statusText =
+      document.getElementById("status");
+
+    const outputName =
+      document.getElementById("outputName");
+
+    // ==========================================
+    // ALLOWED EXTENSIONS
+    // ==========================================
+
+    const allowedExtensions = [
+      "jpg",
+      "jpeg",
+      "png"
+    ];
+
+    // ==========================================
+    // FILES
+    // ==========================================
+
+    let roomFile = null;
+
+    let sofaFile = null;
+
+    // ==========================================
+    // VALIDATE FILE
+    // ==========================================
+
+    function validateFile(file){
+
+      const ext =
+        file.name
+        .split(".")
+        .pop()
+        .toLowerCase();
+
+      return allowedExtensions.includes(ext);
+
+    }
+
+    // ==========================================
+    // ROOM IMAGE
+    // ==========================================
+
+    roomInput.addEventListener(
+      "change",
+      (e) => {
+
+        const file = e.target.files[0];
+
+        if(!file) return;
+
+        if(!validateFile(file)){
+
+          statusText.innerHTML =
+            "Only JPG, JPEG and PNG images are allowed.";
+
+          statusText.classList.add("error");
+
+          roomInput.value = "";
+
+          roomPreview.src = "";
+
+          roomFile = null;
+
+          return;
+        }
+
+        statusText.innerHTML = "";
+
+        statusText.classList.remove("error");
+
+        roomFile = file;
+
+        roomPreview.src =
+          URL.createObjectURL(file);
+
+      }
+    );
+
+    // ==========================================
+    // SOFA IMAGE
+    // ==========================================
+
+    sofaInput.addEventListener(
+      "change",
+      (e) => {
+
+        const file = e.target.files[0];
+
+        if(!file) return;
+
+        if(!validateFile(file)){
+
+          statusText.innerHTML =
+            "Only JPG, JPEG and PNG images are allowed.";
+
+          statusText.classList.add("error");
+
+          sofaInput.value = "";
+
+          sofaPreview.src = "";
+
+          sofaFile = null;
+
+          return;
+        }
+
+        statusText.innerHTML = "";
+
+        statusText.classList.remove("error");
+
+        sofaFile = file;
+
+        sofaPreview.src =
+          URL.createObjectURL(file);
+
+      }
+    );
+
+    // ==========================================
+    // GENERATE
+    // ==========================================
+
+    generateBtn.addEventListener(
+      "click",
+      async () => {
+
+        statusText.innerHTML = "";
+
+        if(!roomFile || !sofaFile){
+
+          statusText.innerHTML =
+            "Please upload both images.";
+
+          statusText.classList.add("error");
+
+          return;
+        }
+
+        loader.style.display = "block";
+
+        generateBtn.disabled = true;
+
+        try{
+
+          const formData = new FormData();
+
+          formData.append(
+            "room",
+            roomFile
+          );
+
+          formData.append(
+            "sofa",
+            sofaFile
+          );
+
+          formData.append(
+            "output_name",
+            outputName.value
+          );
+
+          const response = await fetch(
+            "http://127.0.0.1:8000/generate",
+            {
+              method:"POST",
+              body:formData
+            }
+          );
+
+          if(!response.ok){
+
+            const errorData =
+              await response.json();
+
+            statusText.innerHTML =
+              errorData.detail ||
+              errorData.error ||
+              "Backend Error";
+
+            statusText.classList.add("error");
+
+            loader.style.display = "none";
+
+            generateBtn.disabled = false;
+
+            return;
+          }
+
+          const data =
+            await response.json();
+
+          resultImage.src =
+            data.output +
+            "?t=" +
+            new Date().getTime();
+
+          statusText.innerHTML =
+            "AI Image Generated Successfully";
+
+          statusText.classList.remove("error");
+
+        }
+        catch(error){
+
+          console.error(error);
+
+          statusText.innerHTML =
+            "Error connecting to backend.";
+
+          statusText.classList.add("error");
+
+        }
+        finally{
+
+          loader.style.display = "none";
+
+          generateBtn.disabled = false;
+
+        }
+
+      }
+    );
+
+  </script>
+
+</body>
+</html>
+
+
